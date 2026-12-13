@@ -1,3 +1,6 @@
+import { Cabin } from "./cabin.js";
+import { buildMotion } from "./passenger-motion.js";
+
 const canvas = document.querySelector("#simulation");
 const context = canvas.getContext("2d");
 const sceneSelect = document.querySelector("#scene");
@@ -10,7 +13,19 @@ const speedSelect = document.querySelector("#speed");
 const timeline = document.querySelector("#timeline");
 const status = document.querySelector("#status");
 const details = document.querySelector("#details");
+const cabinCanvas = document.querySelector("#cabin");
+const labels = document.querySelector("#labels");
+const views = document.querySelector("#views");
+const showSpeed = document.querySelector("#show-speed");
+const overlay = document.querySelector("#overlay");
+const legend = document.querySelector("#legend");
+const fallback = document.querySelector("#fallback");
+const time = document.querySelector("#time");
+const duration = document.querySelector("#duration");
 
+let cabin = null;
+let view = "aisle";
+const initialSeconds = Number(new URLSearchParams(location.search).get("t"));
 let replay = null;
 let frameIndex = 0;
 let playing = true;
@@ -23,7 +38,18 @@ function layoutName(layout) {
   return layout.split("x").join("–");
 }
 
-function drawFrame() {
+function formatTime(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function setPlaying(value) {
+  playing = value;
+  lastTimestamp = null;
+  playButton.textContent = value ? "Pause" : "Play";
+  playButton.dataset.paused = String(!value);
+}
+
+function drawDiscs() {
   context.fillStyle = "#1e1e1e";
   context.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -42,8 +68,23 @@ function drawFrame() {
     context.arc(x, y, radius, 0, Math.PI * 2);
     context.fill();
   }
+}
+
+function drawFrame() {
+  const animated = replay?.scene === "airplane" && !views.hidden && view !== "discs";
+  cabinCanvas.hidden = !animated;
+  canvas.hidden = animated;
+  labels.hidden = legend.hidden = !animated || !showSpeed.checked;
+  overlay.hidden = !animated;
+  if (animated) {
+    cabin.draw(replay.frames[frameIndex], frameIndex, frameRemainder, view === "aisle", showSpeed.checked);
+  } else {
+    drawDiscs();
+  }
+  if (!replay) return;
 
   timeline.value = frameIndex;
+  time.textContent = formatTime(frameIndex / replay.fps);
   status.textContent =
     `${replay.scene}${replay.layout ? ` · ${layoutName(replay.layout)} seating` : ""} · ` +
     `${replay.agent_count} agents · ${(replay.frames[frameIndex] ?? []).length} remaining · ` +
@@ -99,27 +140,25 @@ function populateCounts(scene, requestedCount = null) {
 
 async function loadReplay(entry) {
   const loadId = ++activeLoad;
+  views.hidden = fallback.hidden = true;
+  time.textContent = duration.textContent = "0:00";
+  timeline.value = 0;
+  replay = null;
+  setPlaying(false);
+  frameIndex = 0;
+  frameRemainder = 0;
+  playButton.disabled = restartButton.disabled = timeline.disabled = true;
+  details.hidden = true;
+  drawFrame();
   if (!entry) {
-    replay = null;
-    playing = false;
-    playButton.disabled = restartButton.disabled = timeline.disabled = true;
-    details.hidden = true;
-    drawFrame();
     status.textContent = "No replay is available for this selection.";
     return;
   }
 
-  replay = null;
-  playing = false;
-  frameIndex = 0;
-  lastTimestamp = null;
-  frameRemainder = 0;
-  playButton.disabled = restartButton.disabled = timeline.disabled = true;
-  details.hidden = true;
   status.textContent = `Loading ${entry.scene}${entry.layout ? ` ${layoutName(entry.layout)}` : ""} (${entry.count} agents)…`;
-  drawFrame();
 
   const url = new URL(window.location);
+  if (loadId > 1) url.searchParams.delete("t");
   url.searchParams.set("scene", entry.scene);
   url.searchParams.set("count", entry.count);
   if (entry.layout) {
@@ -154,20 +193,32 @@ async function loadReplay(entry) {
     canvas.width = replay.width;
     canvas.height = replay.height;
     timeline.max = replay.frames.length - 1;
-    playing = true;
-    playButton.textContent = "Pause";
+    duration.textContent = formatTime((replay.frames.length - 1) / replay.fps);
+    if (loadId === 1 && initialSeconds > 0) {
+      frameIndex = Math.min(Math.floor(initialSeconds * replay.fps), replay.frames.length - 1);
+    }
+    if (entry.scene === "airplane" && replay.walls.length) {
+      try {
+        cabin ??= new Cabin(cabinCanvas, labels);
+        cabin.load(replay, buildMotion(replay));
+        views.hidden = false;
+      } catch (error) {
+        fallback.hidden = false;
+        console.warn("3D view unavailable", error);
+      }
+    }
+    setPlaying(frameIndex < replay.frames.length - 1);
     const preferredSpeeds = replay.preferred_speed_range;
     details.hidden = !Array.isArray(preferredSpeeds);
     details.textContent = Array.isArray(preferredSpeeds)
-      ? `Preferred agent speeds: ${preferredSpeeds.join("–")}` : "";
+      ? `Preferred speeds ${preferredSpeeds.join("–")} sim units/s` : "";
     drawFrame();
   } catch (error) {
     if (loadId !== activeLoad) {
       return;
     }
     replay = null;
-    playing = false;
-    playButton.textContent = "Play";
+    setPlaying(false);
     status.textContent =
       "Could not load this replay. Please try another selection.";
     console.error(error);
@@ -216,8 +267,7 @@ async function loadCatalog() {
     populateCounts(sceneSelect.value, requestedCount);
     await loadReplay(selectedEntry());
   } catch (error) {
-    playing = false;
-    playButton.textContent = "Play";
+    setPlaying(false);
     status.textContent =
       "No replays are available yet.";
     console.error(error);
@@ -236,11 +286,11 @@ function animate(timestamp) {
         frameRemainder -= framesToAdvance;
         frameIndex = Math.min(frameIndex + framesToAdvance, replay.frames.length - 1);
         if (frameIndex === replay.frames.length - 1) {
-          playing = false;
-          playButton.textContent = "Play";
+          setPlaying(false);
+          frameRemainder = 0;
         }
-        drawFrame();
       }
+      if (framesToAdvance > 0 || !cabinCanvas.hidden) drawFrame();
     }
     lastTimestamp = timestamp;
   } else {
@@ -269,9 +319,9 @@ playButton.addEventListener("click", () => {
   }
   if (frameIndex === replay.frames.length - 1) {
     frameIndex = 0;
+    frameRemainder = 0;
   }
-  playing = !playing;
-  playButton.textContent = playing ? "Pause" : "Play";
+  setPlaying(!playing);
   drawFrame();
 });
 
@@ -281,8 +331,7 @@ restartButton.addEventListener("click", () => {
   }
   frameIndex = 0;
   frameRemainder = 0;
-  playing = true;
-  playButton.textContent = "Pause";
+  setPlaying(true);
   drawFrame();
 });
 
@@ -292,8 +341,23 @@ timeline.addEventListener("input", () => {
   }
   frameIndex = Number(timeline.value);
   frameRemainder = 0;
+  lastTimestamp = null;
+  if (frameIndex === replay.frames.length - 1) setPlaying(false);
   drawFrame();
 });
+
+const viewButtons = views.querySelectorAll("[data-view]");
+for (const button of viewButtons) {
+  button.addEventListener("click", () => {
+    view = button.dataset.view;
+    for (const item of viewButtons) item.setAttribute("aria-pressed", String(item === button));
+    drawFrame();
+  });
+}
+showSpeed.addEventListener("change", drawFrame);
+new ResizeObserver(() => {
+  if (replay && !cabinCanvas.hidden) drawFrame();
+}).observe(document.querySelector("#stage"));
 
 loadCatalog();
 requestAnimationFrame(animate);

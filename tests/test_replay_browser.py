@@ -32,7 +32,11 @@ class ReplayBrowserTests(unittest.TestCase):
         cls.thread.start()
         cls.base = f"http://127.0.0.1:{cls.server.server_port}"
         cls.runtime = sync_playwright().start()
-        executable = shutil.which("chromium") or shutil.which("google-chrome")
+        executable = shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("chrome")
+        if not executable and os.name == "nt":
+            chrome = Path(os.environ["ProgramFiles"]) / "Google/Chrome/Application/chrome.exe"
+            if chrome.exists():
+                executable = str(chrome)
         options = {"headless": True, "args": ["--no-sandbox"]}
         if executable:
             options["executable_path"] = executable
@@ -141,8 +145,81 @@ class ReplayBrowserTests(unittest.TestCase):
                                     "document.querySelector('#status').textContent.startsWith('queue')")
         self.assertTrue(self.page.locator("#layout-control").is_hidden())
         self.assertTrue(self.page.locator("#details").is_hidden())
+        self.assertTrue(self.page.locator("#views").is_hidden())
+        self.assertTrue(self.page.locator("#simulation").is_visible())
         self.assertNotIn("layout", parse_qs(urlparse(self.page.url).query))
         self.assertEqual(self.errors, [])
+
+    def test_passengers_render_and_scrub_at_recorded_speeds(self):
+        self.open("scene=airplane&layout=3x3&count=102&t=50")
+        self.wait_for_run("3x3", 102)
+        self.page.click("#play")
+        self.assertTrue(self.page.locator("#cabin").is_visible())
+        self.assertGreaterEqual(int(self.page.input_value("#timeline")), 600)
+
+        # Check the framebuffer during the seek, before WebGL discards it.
+        def seek(frame):
+            return self.page.evaluate("""frame => {
+                const slider = document.querySelector('#timeline');
+                slider.value = frame;
+                slider.dispatchEvent(new Event('input'));
+                const canvas = document.createElement('canvas');
+                canvas.width = 80;
+                canvas.height = 48;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(document.querySelector('#cabin'), 0, 0, 80, 48);
+                const pixels = ctx.getImageData(0, 0, 80, 48).data;
+                return pixels.filter((_, i) => i % 4 === 3 && pixels[i] > 0).length;
+            }""", frame)
+
+        self.assertGreater(seek(600), 1000)
+        speeds = self.page.locator("#labels span:visible")
+        self.assertEqual(speeds.all_inner_texts(), ["3.8", "4.7", "6.0"])
+        self.page.select_option("#speed", "4")
+        seek(1200)
+        seek(600)
+        self.assertEqual(speeds.all_inner_texts(), ["3.8", "4.7", "6.0"])
+        self.page.uncheck("#show-speed")
+        self.assertEqual(speeds.count(), 0)
+        self.page.click('[data-view="discs"]')
+        self.assertTrue(self.page.locator("#simulation").is_visible())
+        self.page.click('[data-view="cabin"]')
+        self.assertTrue(self.page.locator("#cabin").is_visible())
+        self.assertEqual(self.page.input_value("#timeline"), "600")
+        self.assertEqual(self.errors, [])
+
+    def test_no_webgl_uses_original_disc_replay(self):
+        self.page.add_init_script("""
+            const original = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(type, ...rest) {
+                return type.startsWith('webgl') ? null : original.call(this, type, ...rest);
+            };
+        """)
+        self.open("scene=airplane&count=24")
+        self.wait_for_run("3x3", 24)
+        self.assertTrue(self.page.locator("#fallback").is_visible())
+        self.assertTrue(self.page.locator("#simulation").is_visible())
+        self.assertTrue(self.page.locator("#views").is_hidden())
+        self.assertEqual(self.errors, [])
+
+    def test_walk_cycle_tracks_ids_and_handles_fractional_exit(self):
+        self.open("scene=queue&count=3")
+        samples = self.page.evaluate("""async () => {
+            const {buildMotion, samplePassenger} = await import('../js/passenger-motion.js');
+            const a = [7, 1, 1, 3], b = [9, 6, 2, 3], c = [9, 6, 3, 3];
+            const replay = {fps: 12, frame_stride: 5, frames: [[a,b],[a,b],[a,b],[c],[]]};
+            const {tracks} = buildMotion(replay);
+            const sample = (id, i, f) => samplePassenger(tracks.get(id), i, f, replay.fps);
+            return [sample(7, 0, 0), sample(7, 2, 1 - Number.EPSILON / 2),
+                    sample(9, 2, 0), sample(9, 2, 0.5), sample(9, 3, 0)];
+        }""")
+        idle, last, start, middle, end = samples
+        self.assertEqual(last["phase"], idle["phase"])
+        self.assertEqual(last["speed"], 0)
+        self.assertEqual(middle["speed"], 4)
+        self.assertEqual(middle["z"], 2.5)
+        self.assertLess(start["phase"], middle["phase"])
+        self.assertLess(middle["phase"], end["phase"])
 
     def test_equal_counts_select_the_correct_layout_file(self):
         self.fixture()

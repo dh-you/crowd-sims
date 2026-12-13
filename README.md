@@ -98,6 +98,23 @@ Supported seating configurations are 2–1, 2–2, 3–2, 3–3, 3–4, and the 
 `heterogeneous_closer` learned checkpoint, seed 42, and preferred speeds sampled
 uniformly from 3–7. No retraining is required.
 
+Open the [3–3 replay at 50 seconds](http://localhost:1337/pages/replay.html?scene=airplane&layout=3x3&count=102&t=50)
+to compare passengers moving at different speeds. **Aisle** follows the moving
+group, **Cabin** shows all rows, and **Discs** restores the original overhead
+recording. Switching views keeps the playback position. Use **Speeds** to
+toggle the ground rings and numbers above moving passengers.
+
+The numbers measure distance between consecutive recorded positions divided
+by the simulated interval (`frame_stride × 0.05` seconds for these exports).
+Playback rate changes how quickly you see the recording. The measured speeds
+stay the same. Passengers can move below their preferred speeds while queuing.
+The replay files contain only the preferred range for the group.
+
+The 3D view interpolates positions by passenger ID. Distance traveled drives
+the walk cycle. Sitting, standing and joint poses are visual estimates.
+The original models use local Three.js 0.178.0 modules in `js/vendor/three/`
+(MIT license included). Browsers without WebGL 2 use the disc view.
+
 For example, open
 <http://localhost:1337/pages/replay.html?scene=airplane&layout=3x4x3&count=170>.
 Existing links such as `?scene=airplane&count=102` still select the 3–3 cabin.

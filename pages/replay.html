@@ -3,91 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Behavioral-Cloning Replay</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      font-family: system-ui, sans-serif;
-    }
-
-    body {
-      display: grid;
-      min-height: 100vh;
-      margin: 0;
-      place-items: center;
-      background: #111;
-    }
-
-    main {
-      width: min(92vw, 760px);
-    }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      align-items: center;
-      margin-bottom: 0.75rem;
-    }
-
-    button,
-    select,
-    input {
-      font: inherit;
-    }
-
-    #timeline {
-      flex: 1;
-      min-width: 180px;
-    }
-
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 1px solid #555;
-      background: #1e1e1e;
-    }
-
-    #status,
-    #details {
-      min-height: 1.5rem;
-      color: #bbb;
-    }
-  </style>
-  <script type="module" src="../js/replay.js?v=2"></script>
+  <title>Crowd replay · Behavioral cloning</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="replay.css">
+  <script type="module" src="../js/replay.js?v=3"></script>
 </head>
 <body>
   <main>
-    <div class="controls">
-      <label>
-        Scene
-        <select id="scene"></select>
-      </label>
-      <label id="layout-control" hidden>
-        Layout
-        <select id="layout"></select>
-      </label>
-      <label>
-        Agents
-        <select id="count"></select>
-      </label>
-      <button id="play" type="button">Pause</button>
-      <button id="restart" type="button">Restart</button>
-      <label>
-        Playback speed
-        <select id="speed">
-          <option value="0.5">0.5x</option>
-          <option value="1" selected>1x</option>
-          <option value="2">2x</option>
-          <option value="4">4x</option>
+    <header>
+      <div class="title">
+        <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <circle cx="9" cy="9" r="3.5"/><path d="M2 25v-3a7 7 0 0 1 14 0v3M21 6l8 10-8 10"/>
+        </svg>
+        <h1>Crowd replay</h1>
+      </div>
+      <div class="selectors">
+        <label>Scene<select id="scene"></select></label>
+        <label id="layout-control" hidden>Layout<select id="layout"></select></label>
+        <label>Agents<select id="count"></select></label>
+      </div>
+    </header>
+    <section class="player" aria-label="Recorded simulation">
+      <div id="stage">
+        <canvas id="simulation" width="600" height="600" aria-label="Overhead disc replay"></canvas>
+        <canvas id="cabin" hidden aria-label="Animated airplane passengers"></canvas>
+        <div id="labels" hidden aria-hidden="true"></div>
+        <div id="views" hidden>
+          <div role="group" aria-label="View">
+            <button type="button" data-view="aisle" aria-pressed="true" title="Follow the moving group">Aisle</button>
+            <button type="button" data-view="cabin" aria-pressed="false" title="Show all seats">Cabin</button>
+            <button type="button" data-view="discs" aria-pressed="false" title="Original overhead view">Discs</button>
+          </div>
+          <label id="overlay"><input id="show-speed" type="checkbox" checked>Speeds</label>
+        </div>
+        <div id="legend" hidden>
+          <span>Speed <small>(sim units/s)</small></span>
+          <span><i></i>&lt; 3</span><span><i></i>3–4.9</span><span><i></i>≥ 5</span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="play" type="button" disabled>Pause</button>
+        <button id="restart" type="button" title="Restart" aria-label="Restart" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M3.5 10A8.6 8.6 0 1 1 5 17M3.5 4v6h6"/>
+          </svg>
+        </button>
+        <span id="time">0:00</span>
+        <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Replay frame" disabled>
+        <span id="duration">0:00</span>
+        <select id="speed" aria-label="Playback speed">
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+          <option value="4">4×</option>
         </select>
-      </label>
-      <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Replay frame">
-    </div>
-    <canvas id="simulation" width="600" height="600"></canvas>
-    <p id="status">Loading replay…</p>
-    <p id="details" hidden></p>
+      </div>
+    </section>
+    <footer>
+      <span id="status">Loading replay…</span>
+      <span id="details" hidden></span>
+    </footer>
+    <p id="fallback" hidden>3D graphics are unavailable. Showing the recorded discs.</p>
   </main>
 </body>
 </html>
