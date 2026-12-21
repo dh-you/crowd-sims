@@ -6,56 +6,64 @@
       "count": 51,
       "file": "airplane-2x1-51.json",
       "frames": 2223,
-      "layout": "2x1"
+      "layout": "2x1",
+      "cabin": "airplane-2x1-51-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 68,
       "file": "airplane-2x2-68.json",
       "frames": 2863,
-      "layout": "2x2"
+      "layout": "2x2",
+      "cabin": "airplane-2x2-68-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 85,
       "file": "airplane-3x2-85.json",
       "frames": 3523,
-      "layout": "3x2"
+      "layout": "3x2",
+      "cabin": "airplane-3x2-85-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 24,
       "file": "airplane-3x3-24.json",
       "frames": 1379,
-      "layout": "3x3"
+      "layout": "3x3",
+      "cabin": "airplane-3x3-24-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 60,
       "file": "airplane-3x3-60.json",
       "frames": 2805,
-      "layout": "3x3"
+      "layout": "3x3",
+      "cabin": "airplane-3x3-60-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 102,
       "file": "airplane-3x3-102.json",
       "frames": 4172,
-      "layout": "3x3"
+      "layout": "3x3",
+      "cabin": "airplane-3x3-102-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 119,
       "file": "airplane-3x4-119.json",
       "frames": 4833,
-      "layout": "3x4"
+      "layout": "3x4",
+      "cabin": "airplane-3x4-119-cabin.json"
     },
     {
       "scene": "airplane",
       "count": 170,
       "file": "airplane-3x4x3-170.json",
       "frames": 3611,
-      "layout": "3x4x3"
+      "layout": "3x4x3",
+      "cabin": "airplane-3x4x3-170-cabin.json"
     },
     {
       "scene": "queue",

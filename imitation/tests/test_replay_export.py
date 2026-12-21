@@ -53,6 +53,17 @@ class ReplayExportTests(unittest.TestCase):
         self.assertEqual(next(item for item in entries if item.get("layout") == "3x3")["file"],
                          "airplane-3x3-24.json")
 
+    def test_reexport_keeps_the_matching_cabin_recording(self):
+        write_web_replay(recording("3x3"), self.root)
+        catalog = self.catalog()
+        catalog["replays"][0]["cabin"] = "airplane-3x3-24-cabin.json"
+        (self.replays / "manifest.json").write_text(json.dumps(catalog))
+        write_web_replay(recording("2x2"), self.root)
+        write_web_replay(recording("3x3"), self.root)
+        first, second = self.catalog()["replays"]
+        self.assertNotIn("cabin", first)
+        self.assertEqual(second["cabin"], "airplane-3x3-24-cabin.json")
+
     def test_explicit_destination_in_web_directory_is_registered(self):
         destination = self.replays / "custom-2x2.json"
         self.assertEqual(write_web_replay(recording("2x2"), self.root, destination), destination)

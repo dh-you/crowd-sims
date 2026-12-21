@@ -77,6 +77,11 @@ def write_web_replay(replay, repo_root, output_path=None):
         }
         if replay["scene"] == "airplane":
             entry["layout"] = replay.get("layout") or DEFAULT_AIRPLANE_LAYOUT
+            # Re-exporting the baseline should keep the link to its E run.
+            for previous in manifest["replays"]:
+                if replay_key(previous) == replay_key(entry) and previous.get("cabin"):
+                    entry["cabin"] = previous["cabin"]
+                    break
         manifest["version"] = 2
         manifest["replays"] = [
             item for item in manifest["replays"] if replay_key(item) != replay_key(entry)

@@ -39,6 +39,32 @@ button:enabled:hover, select:hover { background: #edf5f6; }
   border-radius: 16px;
   overflow: hidden;
 }
+#comparison {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+  padding: 9px;
+}
+#comparison button {
+  background: transparent;
+  border: 0;
+  color: #446079;
+  font-size: 0.95rem;
+}
+#comparison b {
+  display: inline-block;
+  margin-right: 9px;
+  border-radius: 5px;
+  background: #ebf0f6;
+  font-size: 0.84rem;
+  width: 22px;
+  line-height: 22px;
+}
+#comparison button:hover { background: #eef5f6; color: var(--accent); }
+#comparison button[aria-pressed=true] { background: #dcf2ed; color: #04514f; }
+#comparison button[aria-pressed=true] b { background: var(--accent); color: white; }
+#comparison:not([hidden]) + #stage { height: clamp(350px, calc(100svh - 286px), 760px); }
 #stage {
   position: relative;
   height: clamp(430px, calc(100svh - 230px), 760px);
@@ -99,6 +125,36 @@ canvas, #labels {
   border: 4px solid transparent;
   border-top-color: #102a40ed;
 }
+#activity { position: relative; }
+#activity [role=group] {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  position: absolute;
+  bottom: 16px;
+  right: 18px;
+  padding: 4px 4px 4px 13px;
+  border-radius: 10px;
+  background: #fffffff5;
+  box-shadow: 0 2px 8px #132e4921;
+  color: #385067;
+  font-size: 0.86rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+#activity b { color: var(--accent); font-size: 1.08em; }
+#next-bag {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: none;
+  background: #17354b;
+  color: white;
+}
+#next-bag:hover { background: var(--accent); }
+#next-bag svg { width: 16px; }
 .transport { padding: 14px 20px; font-variant-numeric: tabular-nums; font-size: 0.94rem; }
 #play {
   color: white;
@@ -122,10 +178,23 @@ canvas, #labels {
 #restart { border: none; padding: 8px; }
 #restart svg { width: 21px; display: block; }
 #timeline { flex: 1; min-width: 20px; height: 24px; }
-#duration, footer, #fallback { color: #526981; }
+#duration, footer, #fallback, #comparison-error { color: #526981; }
 footer { flex-wrap: wrap; font-size: 0.9rem; margin: 15px 2px; font-variant-numeric: tabular-nums; }
 #status::first-letter { text-transform: uppercase; }
 
+@media (max-width: 900px) {
+  #activity [role=group] {
+    position: static;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-bottom: 1px solid #e1e8ef;
+    border-radius: 0;
+    box-shadow: none;
+    gap: 5px;
+  }
+  #comparison button span { display: none; }
+  #comparison.pair button span { display: inline; }
+}
 @media (max-width: 800px) {
   header { align-items: flex-start; flex-direction: column; margin-bottom: 12px; }
   .selectors { width: 100%; gap: 8px; }
@@ -141,5 +210,30 @@ footer { flex-wrap: wrap; font-size: 0.9rem; margin: 15px 2px; font-variant-nume
   #overlay { padding: 8px; }
   #legend { left: 10px; bottom: 10px; gap: 10px; }
   #stage { height: clamp(370px, calc(100svh - 270px), 670px); }
+  #comparison { gap: 2px; padding: 6px; }
+  #comparison button { font-size: 0.88rem; padding: 6px 2px; }
+  #comparison b { margin-right: 6px; }
+  #comparison:not([hidden]) + #stage { height: clamp(320px, calc(100svh - 320px), 670px); }
   footer { gap: 6px; font-size: 0.83rem; }
+}
+@media (max-width: 600px) {
+  main { margin: 16px auto; }
+  .selectors label:first-child { flex: 1.28; }
+  .selectors select { padding-inline: 6px 2px; font-size: 0.9rem; }
+  #comparison button { font-size: 0.82rem; }
+  #comparison b { display: block; margin: 0 auto 3px; }
+  #comparison.pair b { display: inline-block; margin: 0 6px 0 0; }
+  #activity [role=group] { font-size: 0.8rem; }
+  #activity [role=group] > span { text-align: center; }
+  #activity b { display: block; }
+  #next-bag { padding: 6px; gap: 2px; }
+}
+@media (max-width: 380px) {
+  #comparison button { font-size: 0.76rem; }
+  #activity [role=group] { font-size: 0.75rem; padding-inline: 7px; }
+  .selectors select { font-size: 0.83rem; }
+  #views { gap: 4px; }
+  #views button, #overlay { padding: 6px; font-size: 0.83rem; }
+  #legend { font-size: 0.78rem; gap: 6px; padding: 8px; }
+  .transport { font-size: 0.81rem; padding: 8px; gap: 4px; }
 }

@@ -1,0 +1,6 @@
+seed,contacts,unresolved_overlaps,blocked_starts,Complete,Passengers remaining,Saved frames with disc overlap,Elapsed simulation time (s),Median first movement (s),Median aisle spacing (units),Rows with resolved exit order,Distinct within-row exit orders,Rows with right side first
+42,0,0,0,True,0,0,1111.65,468.0,39.917,17,8,4
+10,0,0,0,True,0,0,1100.7,487.0,39.166,17,7,11
+11,0,0,0,True,0,0,1114.75,501.375,39.221,17,7,6
+12,0,0,0,True,0,0,1121.0,488.875,39.473,17,10,4
+13,0,0,0,True,0,0,1076.05,480.875,39.284,17,9,10

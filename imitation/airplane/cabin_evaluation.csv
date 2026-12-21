@@ -1,0 +1,6 @@
+seed,contacts,unresolved_overlaps,blocked_starts,Complete,Passengers remaining,Saved frames with disc overlap,Elapsed simulation time (s),Median first movement (s),Median aisle spacing (units),Rows with resolved exit order,Distinct within-row exit orders,Rows with right side first,Rows preparing by 10 playback s,Peak passengers packing,Peak aisle passengers,Rows with interleaved exits,Passengers retrieving bags
+42,0,0,0,True,0,0,806.95,46.375,15.033,17,10,8,17,24,19,17,46
+10,0,0,0,True,0,0,794.35,57.375,15.144,17,10,10,17,21,18,17,45
+11,0,0,0,True,0,0,771.65,55.625,15.277,17,8,8,17,26,19,17,44
+12,0,0,0,True,0,0,851.9,45.125,14.955,17,10,4,17,25,20,17,50
+13,0,0,0,True,0,0,840.3,40.25,14.977,17,10,10,17,23,19,17,45

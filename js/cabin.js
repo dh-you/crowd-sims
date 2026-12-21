@@ -1,12 +1,13 @@
 import * as THREE from "./vendor/three/three.module.min.js";
-import { clamp, mix, samplePassenger } from "./passenger-motion.js";
-import { drawPassenger, outfit } from "./passengers.js";
+import { clamp, mix, samplePassenger } from "./passenger-motion.js?v=6";
+import { drawPassenger, outfit } from "./passengers.js?v=6";
 
 // A handful of instanced draws for the entire crowd, including the widebody.
 // Positions and dimensions passed to these helpers are in simulator units.
 class Parts {
   constructor(scene, count, geometries, material) {
     this.base = new THREE.Matrix4();
+    this.torso = new THREE.Matrix4();
     this.local = new THREE.Object3D();
     this.matrix = new THREE.Matrix4();
     this.color = new THREE.Color();
@@ -26,8 +27,28 @@ class Parts {
     this.base.identity();
   }
 
-  origin(x, y, z, angle = 0, scale = 1) {
-    this.base.makeRotationY(angle).scale(this.direction.setScalar(scale)).setPosition(x, y, z);
+  origin(x, y, z, angle = 0, scale = 1, width = scale) {
+    this.base.makeRotationY(angle).scale(this.direction.set(width, scale, scale)).setPosition(x, y, z);
+  }
+
+  // Descend from the hips to the shoulders and then to the head. Each
+  // passenger starts with a fresh origin, and the batches remain shared.
+  pivot(x, y, z, pitch, yaw, roll, width = 1) {
+    this.local.position.set(x, y, z);
+    this.local.rotation.set(pitch, yaw, roll, "YXZ");
+    this.local.scale.set(width, 1, 1);
+    this.local.updateMatrix();
+    this.base.multiply(this.local.matrix);
+  }
+
+  // A rigid prop has its own local rotation underneath the torso.
+  prop(x, y, z, pitch, yaw, roll) {
+    this.torso.copy(this.base);
+    this.pivot(x, y, z, pitch, yaw, roll);
+  }
+
+  endProp() {
+    this.base.copy(this.torso);
   }
 
   add(index, color, x, y, z, w, h, d) {
@@ -183,8 +204,8 @@ export class Cabin {
     this.shell = new Parts(this.scene, 1, [[new THREE.BoxGeometry(), 16]], material);
     this.interior = new Parts(this.scene, 1, [[box, 1500]], material);
     this.people = new Parts(this.scene, 170, [
-      [box, 4], [new THREE.SphereGeometry(0.5, 12, 8), 24],
-      [new THREE.CylinderGeometry(0.5, 0.425, 1, 10), 9],
+      [box, 24], [new THREE.SphereGeometry(0.5, 12, 8), 32],
+      [new THREE.CylinderGeometry(0.5, 0.425, 1, 10), 13],
     ], material);
     const plane = new THREE.PlaneGeometry().rotateX(-Math.PI / 2);
     const shadow = new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false });
@@ -213,7 +234,7 @@ export class Cabin {
   }
 
   // A fixed cabin overview and a closer camera centered on the moving group.
-  positionCamera(index, fraction, close) {
+  positionCamera(index, fraction, close, focusId) {
     const { clientWidth: w, clientHeight: h } = this.renderer.domElement;
     if (!w || !h) return;
     if (this.w !== w || this.h !== h) {
@@ -223,11 +244,13 @@ export class Cabin {
     }
     const { cx, width, start, end, length, center } = this.bounds;
     const narrow = w < h;
-    const angle = narrow ? -0.25 : close ? -1.04 : -1.24;
-    const elevation = narrow ? 0.99 : close ? 0.68 : 0.81;
+    const watching = focusId != null && close;
+    const angle = narrow ? -0.25 : watching ? -0.63 : close ? -1.04 : -1.24;
+    const elevation = narrow ? 0.99 : watching ? 0.54 : close ? 0.68 : 0.81;
     const s = Math.abs(Math.sin(angle)), c = Math.cos(angle);
     const focus = this.motion.focus;
-    const target = mix(focus[index], focus[index + 1] ?? focus[index], fraction);
+    const track = this.motion.tracks.get(focusId);
+    const target = track?.points[index - track.start]?.[2] ?? mix(focus[index], focus[index + 1] ?? focus[index], fraction);
     const z = close ? clamp(target, start + 33, end - 33) : center;
     const fullWidth = width * c + length * s;
     const fullHeight = (width * s + length * c) * Math.sin(elevation) + 21 * Math.cos(elevation);
@@ -245,8 +268,8 @@ export class Cabin {
     camera.updateMatrixWorld();
   }
 
-  draw(frame, index, fraction, close, showSpeed) {
-    this.positionCamera(index, fraction, close);
+  draw(frame, index, fraction, close, showSpeed, focusId = null) {
+    this.positionCamera(index, fraction, close, focusId);
     this.people.reset();
     this.shadows.reset();
     this.rings.reset();
@@ -259,7 +282,16 @@ export class Cabin {
       drawPassenger(this.people, pose, this.looks.get(id));
       const { x, z, speed, radius, scale } = pose;
       this.shadows.box(0xffffff, x, 0.23, z, 9, 1, 7);
-      if (!showSpeed || speed < 0.05) continue;
+      if (id === focusId) {
+        this.rings.box(0xffc658, x, 0.24, z, radius * 2.6, 1, radius * 2.6);
+        // Above the lifted case, visible even when the floor is occluded.
+        this.people.origin(x, 24 * scale, z, Math.atan2(this.camera.position.x - this.bounds.cx, this.camera.position.z - z));
+        for (const side of [-1, 1]) {
+          this.people.bone(0x334056, 0, 0, 0, side * 2.2, 2, 0, 1.62);
+          this.people.bone(0xffc442, 0, 0, 0.52, side * 2.2, 2, 0.52, 1.33);
+        }
+      }
+      if (!showSpeed || speed < 0.05 || id === focusId) continue;
       const value = speed.toFixed(1);
       const color = Number(value) < 3 ? 0x87deff : Number(value) < 5 ? 0x7cffcc : 0xffcf55;
       this.rings.box(color, x, 0.24, z, radius * 2, 1, radius * 2);

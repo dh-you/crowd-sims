@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Crowd replay · Behavioral cloning</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="replay.css">
-  <script type="module" src="../js/replay.js?v=3"></script>
+  <link rel="stylesheet" href="replay.css?v=6">
+  <script type="module" src="../js/replay.js?v=6"></script>
 </head>
 <body>
   <main>
@@ -24,6 +24,23 @@
       </div>
     </header>
     <section class="player" aria-label="Recorded simulation">
+      <div id="comparison" role="group" aria-label="Compare deboarding versions" hidden>
+        <button type="button" data-variant="A" title="Original passenger paths and animation">
+          <b>A</b>Original
+        </button>
+        <button type="button" data-variant="B" title="Original passenger paths with individual builds and gaits">
+          <b>B</b>Animation<span> only</span>
+        </button>
+        <button type="button" data-variant="C" title="Individual timing, merging and spacing with the original animation">
+          <b>C</b>Behavior<span> only</span>
+        </button>
+        <button type="button" data-variant="D" title="Individual behavior and animation">
+          <b>D</b>Both
+        </button>
+        <button type="button" data-variant="E" title="Passengers prepare throughout the cabin and stop to collect luggage">
+          <b>E</b><span>Cabin + </span>Luggage
+        </button>
+      </div>
       <div id="stage">
         <canvas id="simulation" width="600" height="600" aria-label="Overhead disc replay"></canvas>
         <canvas id="cabin" hidden aria-label="Animated airplane passengers"></canvas>
@@ -39,6 +56,19 @@
         <div id="legend" hidden>
           <span>Speed <small>(sim units/s)</small></span>
           <span><i></i>&lt; 3</span><span><i></i>3–4.9</span><span><i></i>≥ 5</span>
+        </div>
+      </div>
+      <div id="activity" hidden>
+        <div role="group" aria-label="Current activity across the cabin">
+          <span><b id="packing">0</b> packing</span>
+          <span><b id="retrieving">0</b> getting bags</span>
+          <span title="Counts everyone in the aisles, including passengers retrieving bags"><b id="in-aisle">0</b> <span id="aisle-caption">in aisle</span></span>
+          <button id="next-bag" type="button" title="Jump to the next bag retrieval" aria-label="Next bag retrieval">
+            <span>Next bag</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 4v12l8-6zM16 4v12"/>
+            </svg>
+          </button>
         </div>
       </div>
       <div class="transport">
@@ -63,6 +93,7 @@
       <span id="status">Loading replay…</span>
       <span id="details" hidden></span>
     </footer>
+    <p id="comparison-error" role="status" hidden></p>
     <p id="fallback" hidden>3D graphics are unavailable. Showing the recorded discs.</p>
   </main>
 </body>
